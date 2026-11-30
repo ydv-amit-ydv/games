@@ -121,4 +121,4 @@ and saves a snapshot every few seconds so a restart loses nothing.
 changed in one belongs in the other. The JavaScript world uses its own seeded random numbers,
 so a seed grows a different (but equally valid) maze than Python would.
 
-Source: the original game lives in the `Claude_game` repo; this copy adds browser mode.
+This is the only copy of the game: it began in a separate repository (now removed) and gained browser mode here.
