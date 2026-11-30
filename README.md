@@ -20,5 +20,4 @@ Bumblebloom and The Last Garden work in two modes from the same files (Quick Arc
 - **Server mode**: `python bumblebloom/server.py` or `python last-garden/server.py` on a laptop, for events on a local Wi-Fi with no internet
   (and, for The Last Garden, for tournaments bigger than a few dozen runners).
 
-This repo is the latest version of both games. `Game 3/` in the `claude_projects` repo and the
-`Claude_game` repo are kept in step with `bumblebloom/` and `last-garden/` here; make changes here first.
+This repo is the home of these games; make changes here. The older `Claude_game` repo holds an earlier copy of The Last Garden.
