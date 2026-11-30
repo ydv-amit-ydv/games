@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
 /* Layout: a sunny garden page. Live demo lawn up top, then white "garden signs" for each rule, each with its own painted scene. */
-/* Single deliberate light storybook look (matches the Labyrinth garden concept), in both host themes. */
+/* Single deliberate light storybook look (the storybook garden style), in both host themes. */
 :root {
   color-scheme: light;
   --lawn: #e9f2dc;
@@ -91,7 +91,7 @@ footer { color: var(--muted); font-size: .88rem; text-align: center; }
   <header class="hero">
     <div class="hero-top">
       <div style="display:grid;gap:8px">
-        <span class="eyebrow">Game 3 · visual guide</span>
+        <span class="eyebrow">Bumblebloom · visual guide</span>
         <h1>Bumblebloom</h1>
         <p class="lede">Buzz between flowers with one button. Circle a flower to make it bloom in your colour, grow vines between your flowers, and bump rival bees off theirs.</p>
       </div>
@@ -189,7 +189,7 @@ footer { color: var(--muted); font-size: .88rem; text-align: center; }
     </div>
   </section>
 
-  <footer>Bumblebloom · Game 3 design guide, drawn in the same garden style as Labyrinth. The full plan is in <code>Game 3/README.md</code>.</footer>
+  <footer>Bumblebloom · design guide, drawn in the storybook garden style. The full plan is in <code>README.md</code>.</footer>
 </div>
 
 <script>
@@ -198,7 +198,7 @@ const PC = ["#e8504f", "#3d7ff5", "#f2b705", "#8e63d8", "#f0812a", "#e8629b", "#
 const NAMES = ["Red", "Blue", "Gold", "Violet", "Orange", "Pink", "Teal", "Brown"];
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 
-/* ---------- colour + art helpers (Labyrinth garden style) ---------- */
+/* ---------- colour + art helpers (storybook garden style) ---------- */
 function mix(hex, amt) { // amt 0..1 toward white
   const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   const m = c => Math.round(c + (255 - c) * amt);
@@ -515,7 +515,7 @@ function draw() {
     const ang = b.state === "orbit" ? b.ang + b.dir * Math.PI / 2 : b.state === "fly" ? Math.atan2(b.vy, b.vx) : t * 3;
     bee(ctx, b.x, b.y, ang, PC[b.id], t + b.id, { you: b.id === 0 && human, dizzy: b.state === "dizzy" });
   });
-  // HUD in the Labyrinth white-card style
+  // HUD in the white-card style
   ctx.font = "800 15px Nunito, system-ui, sans-serif"; ctx.textBaseline = "middle";
   const ranked = [...bees].sort((a, b) => b.score - a.score);
   bees.forEach((b, i) => {

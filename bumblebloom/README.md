@@ -1,4 +1,4 @@
-# Game 3: *Bumblebloom*
+# Bumblebloom
 
 > A tap-to-fly garden arcade game: bumblebees race to pollinate flowers and grow vines between them.
 > **1–8 players · 2-minute rounds · one screen · ages 6+**
@@ -6,7 +6,7 @@
 > **Play it online:** open the GitHub Pages site (no install). One player makes a garden, the others type its code.
 > **Or run a server:** `python server.py`, then open the address it prints (phones on the same Wi-Fi can join).
 > **Visual guide with a live demo:** open [`visual-guide.html`](visual-guide.html) in a browser, or `/guide` on the server.
-> Same storybook garden art style as our Labyrinth maze concept: mowed lawn, leafy hedges, gradient petals, soft white UI cards.
+> Same storybook garden art style as The Last Garden: mowed lawn, leafy hedges, gradient petals, soft white UI cards.
 
 Each player is a bumblebee. Your bee circles a flower on its own. **Tap any
 flower** and it flies straight there; tap another mid-flight to change course.
@@ -82,7 +82,7 @@ device; `?turn=none` forgets it). Or run server mode on a laptop on the same Wi-
 ### B. Server mode: `python server.py` (same as The Last Garden)
 
 ```bash
-cd "Game 3"
+cd bumblebloom
 python server.py            # Python 3.8+, no packages to install
 ```
 
@@ -125,7 +125,7 @@ You can force browser mode on any host with `?mode=browser`.
 | **Easy to learn, hard to master** | Tapping is easy. Picking routes past rivals, predators and the flytrap is the skill. |
 | **Territory strategy** | Joined flowers make much more honey than scattered ones (Go-style territory), so every flight is also a strategic choice. |
 | **Always back in** | A bumped bee is dizzy for 1.6 seconds, not out of the round. Nobody waits around. |
-| **Bright and friendly** | A sunny storybook garden that matches the Labyrinth art: grass stripes, hedges, swaying flowers. |
+| **Bright and friendly** | A sunny storybook garden in the same art style as The Last Garden: grass stripes, hedges, swaying flowers. |
 
 ---
 
@@ -342,7 +342,7 @@ a separate seat on the server and gets their own coloured aim line.
 ## 6. Build plan
 
 Same approach as The Last Garden: a **zero-dependency Python server** plus plain HTML pages,
-no build step. All art is drawn in code (canvas), in the Labyrinth garden style,
+no build step. All art is drawn in code (canvas), in the storybook garden style,
 so there are no image files to manage.
 
 - Canvas 2D, fixed-timestep physics (120 Hz) so it plays the same on every machine.
