@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Orbit Snap</title><link rel="stylesheet" href="arcade.css"></head>
+<body><a id="back" href="index.html">‹ Menu</a><canvas id="c"></canvas>
+<script src="common.js"></script>
+<script>
+const TAU = Math.PI * 2, ORB = 50, PCOL = ['#ff7a59', '#ffd23f', '#5ef2c0', '#6aa8ff', '#c08bff'];
+let pl, p, camY, trail, made;
+
+function addPlanet() {
+  const prev = pl[pl.length - 1], k = made++;
+  const dist = Math.min(190 + k * 4, 270), ang = -Math.PI / 2 + QG.rand(-1, 1);
+  let x = prev.x + Math.cos(ang) * dist; const y = prev.y + Math.sin(ang) * dist;
+  x = QG.clamp(x, 80, QG.LW - 80);
+  pl.push({ x, y: Math.min(y, prev.y - 150), idx: k, col: PCOL[k % PCOL.length] });
+}
+const capR = () => Math.max(60, 84 - QG.state.score * 0.6);
+const linSpeed = () => Math.min(210 + QG.state.score * 5, 360);
+
+QG.run({
+  id: 'orbit', name: 'ORBIT SNAP', accent: '#6aa8ff', bg: '#070b1c',
+  hint: 'You circle a planet. Tap to fly off\nin a straight line, and get caught\nby the next planet. Miss and you\'re lost.',
+  reset() {
+    pl = [{ x: 200, y: 520, idx: 0, col: PCOL[0] }]; made = 1; camY = 0; trail = [];
+    while (pl[pl.length - 1].y > camY - 800) addPlanet();
+    pl[0].visited = true;
+    p = { mode: 'orbit', cur: 0, ang: Math.PI * 0.5, dir: 1, rad: ORB, x: 0, y: 0, vx: 0, vy: 0, from: -1 };
+    place();
+  },
+  idle(dt) { orbit(dt); },
+  tap() {
+    if (p.mode !== 'orbit') return;
+    const v = linSpeed();
+    p.vx = -Math.sin(p.ang) * p.dir * v; p.vy = Math.cos(p.ang) * p.dir * v;
+    p.mode = 'fly'; p.from = p.cur; QG.beep(700, 0.12, 'sine', 0.1, 500);
+  },
+  update(dt, S) {
+    if (p.mode === 'orbit') orbit(dt);
+    else {
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      for (const q of pl) {
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (q.idx === p.from) { if (d > capR() + 8) p.from = -1; continue; }
+        if (d < capR()) {
+          const rx = p.x - q.x, ry = p.y - q.y;
+          p.dir = rx * p.vy - ry * p.vx >= 0 ? 1 : -1; p.ang = Math.atan2(ry, rx); p.rad = d; p.cur = q.idx; p.mode = 'orbit';
+          if (!q.visited) {
+            q.visited = true; QG.add(1);
+            QG.pop('+1', q.x, q.y - camY - 40, q.col, 26); QG.burst(q.x, q.y - camY, q.col, 14, 200, 0.5); QG.beep(520 + Math.min(S.score, 25) * 25, 0.12, 'triangle', 0.14);
+          }
+          break;
+        }
+      }
+    }
+    trail.push({ x: p.x, y: p.y }); if (trail.length > 22) trail.shift();
+    const tgt = p.y - 460; if (tgt < camY) camY += (tgt - camY) * Math.min(1, dt * 6);
+    while (pl[pl.length - 1].y > camY - 800) addPlanet();
+    if (p.mode === 'fly' && (p.y > camY + QG.LH + 40 || p.x < -70 || p.x > QG.LW + 70 || p.y < camY - 120)) {
+      QG.burst(QG.clamp(p.x, 10, 390), QG.clamp(p.y - camY, 10, 690), '#fff', 26, 280, 0.8); QG.die();
+    }
+  },
+  draw(c) {
+    c.fillStyle = '#070b1c'; c.fillRect(0, 0, QG.LW, QG.LH);
+    for (let i = 0; i < 45; i++) {
+      c.fillStyle = `rgba(255,255,255,${0.12 + (i % 5) * 0.07})`;
+      c.fillRect((i * 173) % 400, ((i * 97 - camY * (0.15 + (i % 3) * 0.1)) % 720 + 720) % 720, 2, 2);
+    }
+    c.save(); c.translate(0, -camY);
+    for (const q of pl) {
+      if (q.y - camY > QG.LH + 120) continue;
+      const cap = capR();
+      c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 2; c.setLineDash([4, 8]);
+      c.beginPath(); c.arc(q.x, q.y, cap, 0, TAU); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = q.col; c.globalAlpha = 0.35; c.lineWidth = 3;
+      c.beginPath(); c.arc(q.x, q.y, ORB, 0, TAU); c.stroke(); c.globalAlpha = 1;
+      c.shadowColor = q.col; c.shadowBlur = q.visited ? 28 : 12; c.fillStyle = q.col;
+      c.beginPath(); c.arc(q.x, q.y, 17, 0, TAU); c.fill(); c.shadowBlur = 0;
+    }
+    for (let i = 0; i < trail.length; i++) {
+      c.globalAlpha = i / trail.length * 0.6; c.fillStyle = '#fff';
+      c.beginPath(); c.arc(trail[i].x, trail[i].y, 1 + i * 0.2, 0, TAU); c.fill();
+    }
+    c.globalAlpha = 1;
+    if (p.mode === 'orbit' && QG.state.mode !== 'over') {
+      const tx = -Math.sin(p.ang) * p.dir, ty = Math.cos(p.ang) * p.dir;
+      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.setLineDash([6, 8]);
+      c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + tx * 170, p.y + ty * 170); c.stroke(); c.setLineDash([]);
+    }
+    if (QG.state.mode !== 'over') {
+      c.shadowColor = '#fff'; c.shadowBlur = 18; c.fillStyle = '#fff';
+      c.beginPath(); c.arc(p.x, p.y, 8, 0, TAU); c.fill(); c.shadowBlur = 0;
+    }
+    c.restore();
+  },
+});
+
+function place() { const q = pl[p.cur]; p.x = q.x + Math.cos(p.ang) * p.rad; p.y = q.y + Math.sin(p.ang) * p.rad; }
+function orbit(dt) {
+  p.rad += (ORB - p.rad) * Math.min(1, dt * 7);
+  p.ang += p.dir * (linSpeed() / ORB) * dt;
+  place();
+}
+</script></body></html>

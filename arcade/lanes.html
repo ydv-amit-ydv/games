@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Neon Lanes</title><link rel="stylesheet" href="arcade.css"></head>
+<body><a id="back" href="index.html">‹ Menu</a><canvas id="c"></canvas>
+<script src="common.js"></script>
+<script>
+const LANE_X = [90, 200, 310], CAR_Y = 590, GAP = 230;
+let car, rows, speed, lastY, prevFree, dash;
+
+function makeRow() {
+  let blocked, free, tries = 0;
+  const two = QG.state.score >= 3 && Math.random() < 0.5;
+  do {
+    const all = [0, 1, 2].sort(() => Math.random() - 0.5);
+    blocked = all.slice(0, two ? 2 : 1);
+    free = [0, 1, 2].filter((l) => !blocked.includes(l));
+    tries++;
+  } while (tries < 30 && !free.some((f) => prevFree.some((p) => Math.abs(f - p) <= 1)));
+  prevFree = free;
+  const row = { y: -70, blocked, coin: -1, scored: false };
+  if (Math.random() < 0.55) row.coin = free[Math.floor(Math.random() * free.length)];
+  rows.push(row);
+}
+function hop(d) {
+  const nl = QG.clamp(car.lane + d, 0, 2);
+  if (nl !== car.lane) { car.lane = nl; QG.beep(380 + nl * 60, 0.05, 'triangle', 0.08); }
+}
+
+QG.run({
+  id: 'lanes', name: 'NEON LANES', accent: '#ff4fd8', bg: '#0a0618',
+  hint: 'Tap the left or right side\nto change lane. Dodge the barriers,\ngrab the coins. It keeps speeding up.',
+  reset() { car = { lane: 1, x: LANE_X[1] }; rows = []; speed = 330; dash = 0; prevFree = [0, 1, 2]; lastY = 0; },
+  idle(dt) { dash = (dash + 200 * dt) % 80; },
+  tap(x) { hop(x < QG.LW / 2 ? -1 : 1); },
+  key(d) { hop(d === 'left' ? -1 : 1); },
+  update(dt, S) {
+    speed = Math.min(330 + S.score * 7, 640);
+    dash = (dash + speed * dt) % 80;
+    car.x += (LANE_X[car.lane] - car.x) * Math.min(1, dt * 20);
+    const top = rows.length ? rows[rows.length - 1].y : 1e9;
+    if (top > -70 + GAP || !rows.length) makeRow();
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i]; r.y += speed * dt;
+      if (r.y > QG.LH + 80) { rows.splice(i, 1); continue; }
+      const dy = Math.abs(r.y - CAR_Y);
+      if (dy < 28 + 38) {
+        for (const l of r.blocked) {
+          if (Math.abs(LANE_X[l] - car.x) < 36 + 16 && dy < 28 + 36) {
+            QG.burst(car.x, CAR_Y, '#ff4fd8', 30, 320, 0.8); QG.burst(car.x, CAR_Y, '#7cf2ff', 20, 260, 0.7); QG.die(); return;
+          }
+        }
+      }
+      if (r.coin >= 0 && Math.abs(LANE_X[r.coin] - car.x) < 34 && dy < 40) {
+        r.coin = -1; QG.add(1); QG.beep(980, 0.1, 'sine', 0.12, 500);
+        QG.burst(car.x, CAR_Y - 30, '#ffe066', 8, 160, 0.4); QG.pop('+1', car.x, CAR_Y - 50, '#ffe066', 22);
+      }
+      if (!r.scored && r.y > CAR_Y + 40) { r.scored = true; QG.add(1); QG.beep(300 + Math.min(S.score, 30) * 6, 0.04, 'square', 0.04); }
+    }
+  },
+  draw(c) {
+    c.fillStyle = '#0a0618'; c.fillRect(0, 0, QG.LW, QG.LH);
+    const g = c.createLinearGradient(0, 0, 0, QG.LH); g.addColorStop(0, '#1a0b3a'); g.addColorStop(1, '#0a0618');
+    c.fillStyle = g; c.fillRect(35, 0, 330, QG.LH);
+    c.shadowColor = '#ff4fd8'; c.shadowBlur = 14; c.fillStyle = '#ff4fd8'; c.fillRect(32, 0, 4, QG.LH); c.fillRect(364, 0, 4, QG.LH);
+    c.shadowBlur = 0; c.fillStyle = 'rgba(124,242,255,.5)';
+    for (let k = 0; k < 2; k++) for (let y = -80 + dash; y < QG.LH; y += 80) c.fillRect(144 + k * 110, y, 4, 40);
+    for (const r of (rows || [])) {
+      for (const l of r.blocked) {
+        const x = LANE_X[l] - 36;
+        c.shadowColor = '#ff2d55'; c.shadowBlur = 16; c.fillStyle = '#ff2d55';
+        c.beginPath(); c.roundRect(x, r.y - 28, 72, 56, 10); c.fill(); c.shadowBlur = 0;
+        c.fillStyle = 'rgba(255,255,255,.35)'; for (let s = 0; s < 3; s++) c.fillRect(x + 8 + s * 22, r.y - 20, 12, 40);
+      }
+      if (r.coin >= 0) {
+        c.shadowColor = '#ffe066'; c.shadowBlur = 14; c.fillStyle = '#ffe066';
+        c.beginPath(); c.arc(LANE_X[r.coin], r.y, 13, 0, 6.283); c.fill(); c.shadowBlur = 0;
+        c.fillStyle = '#b8890a'; c.font = '900 16px sans-serif'; c.textAlign = 'center'; c.fillText('★', LANE_X[r.coin], r.y + 6);
+      }
+    }
+    if (QG.state.mode !== 'over') {
+      c.save(); c.translate(car.x, CAR_Y); c.rotate((LANE_X[car.lane] - car.x) * -0.004);
+      c.shadowColor = '#7cf2ff'; c.shadowBlur = 20; c.fillStyle = '#7cf2ff';
+      c.beginPath(); c.roundRect(-17, -38, 34, 76, 10); c.fill(); c.shadowBlur = 0;
+      c.fillStyle = '#0a0618'; c.beginPath(); c.roundRect(-11, -18, 22, 22, 5); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-14, -36, 8, 5); c.fillRect(6, -36, 8, 5);
+      c.restore();
+    }
+  },
+});
+</script></body></html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Stackr</title><link rel="stylesheet" href="arcade.css"></head>
+<body><a id="back" href="index.html">‹ Menu</a><canvas id="c"></canvas>
+<script src="common.js"></script>
+<script>
+const BH = 34, BASE_Y = 600;
+let blocks, cur, debris, cam, perfects;
+const hue = (i) => (i * 9 + 200) % 360;
+
+function spawn() {
+  const top = blocks[blocks.length - 1], n = blocks.length;
+  const fromLeft = n % 2 === 0;
+  cur = { w: top.w, x: fromLeft ? 0 : QG.LW - top.w, dir: fromLeft ? 1 : -1, speed: Math.min(180 + n * 8, 520) };
+}
+function move(dt) {
+  cur.x += cur.dir * cur.speed * dt;
+  if (cur.x < 0) { cur.x = 0; cur.dir = 1; }
+  if (cur.x + cur.w > QG.LW) { cur.x = QG.LW - cur.w; cur.dir = -1; }
+}
+const Y = (i) => BASE_Y - i * BH + cam;
+
+QG.run({
+  id: 'stackr', name: 'STACKR', accent: '#7cf2ff', bg: '#14122b',
+  hint: 'Tap to drop the sliding block.\nMiss the edge and it gets trimmed.\nPerfect drops keep your width!',
+  reset() { blocks = [{ x: 100, w: 200 }]; debris = []; cam = 0; perfects = 0; spawn(); },
+  idle: move,
+  tap() {
+    const top = blocks[blocks.length - 1], n = blocks.length;
+    const left = Math.max(cur.x, top.x), right = Math.min(cur.x + cur.w, top.x + top.w);
+    if (right - left <= 0) {
+      debris.push({ x: cur.x, w: cur.w, y: BASE_Y - n * BH, vy: 0, h: hue(n) });
+      QG.die(); cur = null; return;
+    }
+    let nb;
+    if (Math.abs(cur.x - top.x) < 5) {
+      perfects++;
+      nb = { x: top.x, w: cur.w };
+      if (perfects >= 4 && nb.w < 260) { nb.x -= 6; nb.w += 12; }
+      QG.add(2); QG.pop(perfects > 1 ? 'PERFECT x' + perfects : 'PERFECT', QG.LW / 2, Y(n) - 20, '#ffe066');
+      QG.burst(nb.x + nb.w / 2, Y(n), '#fff', 10, 160, 0.5); QG.flash(0.12);
+      QG.beep(520 + Math.min(perfects, 10) * 70, 0.14, 'triangle', 0.14);
+    } else {
+      perfects = 0;
+      nb = { x: left, w: right - left };
+      const cutX = cur.x < top.x ? cur.x : top.x + top.w;
+      const cutW = cur.w - nb.w;
+      debris.push({ x: cutX, w: cutW, y: BASE_Y - n * BH, vy: 0, h: hue(n) });
+      QG.add(1); QG.beep(300, 0.08, 'square', 0.09);
+    }
+    blocks.push(nb); spawn();
+  },
+  update(dt) {
+    move(dt);
+    const target = Math.max(0, (blocks.length - 6)) * BH;
+    cam += (target - cam) * Math.min(1, dt * 6);
+    for (let i = debris.length - 1; i >= 0; i--) { const d = debris[i]; d.vy += 1400 * dt; d.y += d.vy * dt; if (d.y + cam > QG.LH + 80) debris.splice(i, 1); }
+  },
+  draw(c) {
+    const n = blocks.length, h = hue(n);
+    const bgG = c.createLinearGradient(0, 0, 0, QG.LH);
+    bgG.addColorStop(0, `hsl(${h},55%,20%)`); bgG.addColorStop(1, `hsl(${h + 40},50%,7%)`);
+    c.fillStyle = bgG; c.fillRect(0, 0, QG.LW, QG.LH);
+    for (let i = 0; i < 24; i++) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect((i * 97) % 400, ((i * 61 + cam * 0.2) % 700), 2, 2); }
+    const box = (x, y, w, hh) => {
+      c.fillStyle = `hsl(${hh},75%,58%)`; c.fillRect(x, y, w, BH - 2);
+      c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(x, y, w, 6);
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x, y + BH - 8, w, 6);
+    };
+    blocks.forEach((b, i) => { const y = Y(i); if (y > -BH && y < QG.LH + BH) box(b.x, y, b.w, hue(i)); });
+    if (cur) { c.shadowColor = `hsl(${hue(n)},90%,60%)`; c.shadowBlur = 18; box(cur.x, Y(n), cur.w, hue(n)); c.shadowBlur = 0; }
+    debris.forEach((d) => box(d.x, d.y + cam, d.w, d.h));
+  },
+});
+</script></body></html>

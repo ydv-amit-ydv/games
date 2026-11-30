@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quick Arcade</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; min-height: 100vh; font-family: "Trebuchet MS", system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff;
+  background: radial-gradient(circle at 20% 0%, #2a1458, transparent 55%), radial-gradient(circle at 90% 100%, #0b3a58, transparent 50%), #0b0a1c; }
+main { max-width: 560px; margin: 0 auto; padding: 36px 16px 48px; }
+h1 { margin: 0; font-size: 44px; font-weight: 900; letter-spacing: 1px; text-shadow: 0 0 24px #7cf2ff88; }
+p.sub { margin: 6px 0 26px; color: #b8b9d6; font-size: 16px; }
+.grid { display: grid; gap: 14px; }
+a.card { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 18px; text-decoration: none; color: inherit;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); transition: transform .12s, background .12s; }
+a.card:hover, a.card:focus-visible { transform: translateY(-2px); background: rgba(255,255,255,.1); outline: none; }
+a.card:active { transform: scale(.98); }
+.ico { flex: none; width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; font-size: 30px; font-weight: 900; }
+.card h2 { margin: 0; font-size: 22px; }
+.card p { margin: 3px 0 0; color: #b8b9d6; font-size: 14px; line-height: 1.35; }
+.best { margin-left: auto; text-align: right; font-size: 12px; color: #ffd86b; font-weight: 700; white-space: nowrap; }
+.best b { display: block; font-size: 24px; color: #fff; }
+footer { margin-top: 26px; color: #8586a8; font-size: 13px; text-align: center; }
+</style></head>
+<body><main>
+<h1>QUICK ARCADE</h1>
+<p class="sub">One-tap games. Ten-second rounds. “Just one more go.”</p>
+<div class="grid" id="grid"></div>
+<footer>Best scores are saved on this device. Works on phones, tablets and keyboards (Space / arrow keys).</footer>
+</main>
+<script>
+const games = [
+  ['stackr', 'Stackr', 'Stack the sliding blocks. Miss the edge and your tower shrinks.', '▤', '#7cf2ff', '#0e3a52'],
+  ['huehop', 'Hue Hop', 'Hop through spinning colour rings. Only your own colour is safe.', '◉', '#21e6c1', '#0d3b3a'],
+  ['lanes', 'Neon Lanes', 'Switch lanes, dodge barriers, grab coins. Speed never stops climbing.', '≡', '#ff4fd8', '#46143f'],
+  ['ringpop', 'Ring Pop', 'Tap each circle as the ring closes on it. Perfects build a combo.', '◎', '#ffd23f', '#4a3a0c'],
+  ['orbit', 'Orbit Snap', 'Slingshot between planets. Release at the right moment or drift away.', '☄', '#6aa8ff', '#10285a'],
+];
+const grid = document.getElementById('grid');
+for (const [id, name, text, icon, fg, bg] of games) {
+  let best = 0; try { best = +localStorage.getItem('qg_best_' + id) || 0; } catch (e) {}
+  const a = document.createElement('a'); a.className = 'card'; a.href = id + '.html';
+  a.innerHTML = `<div class="ico" style="background:${bg};color:${fg};box-shadow:0 0 18px ${fg}44">${icon}</div>
+    <div><h2>${name}</h2><p>${text}</p></div><div class="best">BEST<b>${best}</b></div>`;
+  grid.appendChild(a);
+}
+</script></body></html>

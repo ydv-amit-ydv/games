@@ -44,6 +44,14 @@ canvas { width: 76px; height: 76px; }
       <div class="tags"><span>tournaments of 2–300</span><span>3 levels</span><span>organiser view + big screen</span></div>
     </div>
   </a>
+  <a class="game" href="arcade/">
+    <canvas id="arcade" width="152" height="152" aria-hidden="true"></canvas>
+    <div>
+      <h2>Quick Arcade</h2>
+      <p>Five one-tap games for &ldquo;just one more go&rdquo;: Stackr, Hue Hop, Neon Lanes, Ring Pop and Orbit Snap. Rounds last seconds and every game keeps your best score.</p>
+      <div class="tags"><span>1 player</span><span>phones &amp; laptops</span><span>works offline</span></div>
+    </div>
+  </a>
 </main>
 <script src="bumblebloom/art.js"></script>
 <script>
@@ -58,6 +66,15 @@ canvas { width: 76px; height: 76px; }
   c.fillStyle = "#f2b23f"; c.beginPath(); c.arc(76, 76, 8, 0, Math.PI * 2); c.fill();
 })();
 (() => { const c = document.getElementById("logo").getContext("2d"); c.scale(2, 2); Art.lawn(c, 0, 0, 76, 76, false, 3); Art.flower(c, 36, 42, 18, "#e8629b", 0); Art.bee(c, 44, 24, -.5, "#f2b705", .3); })();
+</script>
+<script>
+// a little tower of stacked blocks
+(() => {
+  const c = document.getElementById("arcade").getContext("2d");
+  c.fillStyle = "#1b1f3a"; c.fillRect(0, 0, 152, 152);
+  const cols = ["#ff5d8f", "#ffb347", "#ffe066", "#6be675", "#4dc9ff", "#a78bfa"];
+  for (let i = 0; i < 6; i++) { const w = 104 - i * 10 + (i % 2 ? 6 : 0), x = 24 + i * 5 + (i % 2 ? -4 : 0); c.fillStyle = cols[i]; c.beginPath(); c.roundRect(x, 128 - i * 18, w, 15, 4); c.fill(); }
+})();
 </script>
 </body>
 </html>

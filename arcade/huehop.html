@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Hue Hop</title><link rel="stylesheet" href="arcade.css"></head>
+<body><a id="back" href="index.html">‹ Menu</a><canvas id="c"></canvas>
+<script src="common.js"></script>
+<script>
+const COLS = ['#ff2d75', '#ffd23f', '#21e6c1', '#8b5cff'];
+const CX = 200, BR = 9, TAU = Math.PI * 2;
+let ball, rings, sws, camY, nextY, made;
+
+function addRing() {
+  const k = made++, dbl = k >= 5 && k % 4 === 1;
+  const sp = Math.min(1.25 + k * 0.06, 2.4) * (k % 2 ? 1 : -1);
+  rings.push({ y: nextY, R: dbl ? 112 : 92, t: dbl ? 12 : 17, rot: Math.random() * TAU, sp, passed: false,
+               inner: dbl ? { R: 62, t: 12, rot: Math.random() * TAU, sp: -sp * 0.8 } : null });
+  sws.push({ y: nextY - 170 });
+  nextY -= 340;
+}
+function hits(y, ring) {
+  const dx = ball.x - CX, dy = ball.y - y, d = Math.hypot(dx, dy);
+  if (Math.abs(d - ring.R) > ring.t / 2 + BR * 0.75) return false;
+  let a = (Math.atan2(dy, dx) - ring.rot) % TAU; if (a < 0) a += TAU;
+  return Math.floor(a / (TAU / 4)) !== ball.c;
+}
+function drawRing(c, y, R, t, rot) {
+  c.lineWidth = t; c.lineCap = 'butt';
+  for (let i = 0; i < 4; i++) {
+    c.strokeStyle = COLS[i]; c.beginPath();
+    c.arc(CX, y, R, rot + i * TAU / 4, rot + (i + 1) * TAU / 4); c.stroke();
+  }
+}
+
+QG.run({
+  id: 'huehop', name: 'HUE HOP', accent: '#21e6c1', bg: '#0d0b1f', tapOnStart: true,
+  hint: 'Tap to hop up through the rings.\nYou can only touch your own colour.\nGrab the colour wheel to change.',
+  reset() {
+    ball = { x: CX, y: 560, vy: 0, c: 0 }; rings = []; sws = []; camY = 0; nextY = 380; made = 0;
+    while (nextY > camY - 1000) addRing();
+  },
+  idle(dt) { ball.y = 560 + Math.sin(QG.state.t * 4) * 6; },
+  tap() { ball.vy = -350; QG.beep(480 + Math.random() * 40, 0.06, 'square', 0.07, 200); },
+  update(dt) {
+    ball.vy = Math.min(ball.vy + 1050 * dt, 620); ball.y += ball.vy * dt;
+    const tgt = ball.y - 400; if (tgt < camY) camY += (tgt - camY) * Math.min(1, dt * 12);
+    while (nextY > camY - 900) addRing();
+    for (const r of rings) {
+      r.rot += r.sp * dt; if (r.inner) r.inner.rot += r.inner.sp * dt;
+      if (hits(r.y, r) || (r.inner && hits(r.y, r.inner))) {
+        QG.burst(ball.x, ball.y - camY, COLS[ball.c], 34, 300, 0.9); QG.die(); return;
+      }
+      if (!r.passed && ball.y < r.y - r.R - r.t) {
+        r.passed = true; QG.add(1); QG.beep(660 + Math.min(QG.state.score, 20) * 20, 0.1, 'triangle', 0.12);
+        QG.pop('+1', ball.x, ball.y - camY - 24, COLS[ball.c], 24);
+      }
+    }
+    for (let i = sws.length - 1; i >= 0; i--) {
+      const s = sws[i];
+      if (Math.hypot(ball.x - CX, ball.y - s.y) < 20) {
+        let n; do { n = Math.floor(Math.random() * 4); } while (n === ball.c);
+        ball.c = n; sws.splice(i, 1); QG.burst(CX, s.y - camY, COLS[n], 16, 180, 0.5); QG.beep(900, 0.12, 'sine', 0.12, 400);
+      }
+    }
+    rings = rings.filter((r) => r.y < camY + 900); sws = sws.filter((s) => s.y < camY + 900);
+    if (Math.random() < 0.7) QG.burst(ball.x, ball.y - camY, COLS[ball.c], 1, 30, 0.35);
+    if (ball.y > camY + QG.LH + 10) { QG.burst(ball.x, QG.LH - 10, COLS[ball.c], 30, 300, 0.9); QG.die(); }
+  },
+  draw(c) {
+    c.fillStyle = '#0d0b1f'; c.fillRect(0, 0, QG.LW, QG.LH);
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = `rgba(255,255,255,${0.15 + (i % 4) * 0.08})`;
+      c.fillRect((i * 151) % 400, ((i * 83 - camY * (0.1 + (i % 3) * 0.08)) % 720 + 720) % 720, 2, 2);
+    }
+    c.save(); c.translate(0, -camY);
+    for (const r of rings) {
+      drawRing(c, r.y, r.R, r.t, r.rot);
+      if (r.inner) drawRing(c, r.y, r.inner.R, r.inner.t, r.inner.rot);
+    }
+    for (const s of sws) {
+      for (let i = 0; i < 4; i++) { c.fillStyle = COLS[i]; c.beginPath(); c.moveTo(CX, s.y); c.arc(CX, s.y, 13, i * TAU / 4 + QG.state.t * 2, (i + 1) * TAU / 4 + QG.state.t * 2); c.fill(); }
+    }
+    if (QG.state.mode !== 'over') {
+      c.shadowColor = COLS[ball.c]; c.shadowBlur = 20; c.fillStyle = COLS[ball.c];
+      c.beginPath(); c.arc(ball.x, ball.y, BR, 0, TAU); c.fill(); c.shadowBlur = 0;
+    }
+    c.restore();
+  },
+});
+</script></body></html>
