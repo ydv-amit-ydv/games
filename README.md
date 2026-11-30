@@ -19,5 +19,5 @@ Both games work in two modes from the same files:
 - **Server mode**: `python bumblebloom/server.py` or `python last-garden/server.py` on a laptop, for events on a local Wi-Fi with no internet
   (and, for The Last Garden, for tournaments bigger than a few dozen runners).
 
-Bumblebloom's source of truth is `Game 3/` in the `claude_projects` repo. The Last Garden comes from the `Claude_game` repo,
-with browser mode (`world.js`, `sim.js`, `net.js`) added here.
+This repo is the latest version of both games. `Game 3/` in the `claude_projects` repo and the
+`Claude_game` repo are kept in step with `bumblebloom/` and `last-garden/` here; make changes here first.
